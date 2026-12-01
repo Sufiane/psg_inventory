@@ -1,7 +1,6 @@
 <script lang="ts">
-    import type { SubmitFunction } from '@sveltejs/kit';
+    import { enhance, type SubmitFunction } from '$app/forms';
     import type { ActionData, PageData } from './$types';
-    import { enhance } from '$app/forms';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import { tick } from 'svelte';
@@ -128,7 +127,7 @@
     let editSale = $derived(data.editSale);
 
     function urlWithEdit(targetId: string | null): string {
-        const params = new URLSearchParams(page.url.searchParams);
+        const params = new URLSearchParams(page.url.searchParams.toString());
 
         if (targetId) {
             params.set('edit', targetId);
@@ -199,7 +198,7 @@
     });
 
     function urlWithNew(open: boolean): string {
-        const params = new URLSearchParams(page.url.searchParams);
+        const params = new URLSearchParams(page.url.searchParams.toString());
 
         params.delete('edit');
 
@@ -215,7 +214,7 @@
     }
 
     function urlClosed(): string {
-        const params = new URLSearchParams(page.url.searchParams);
+        const params = new URLSearchParams(page.url.searchParams.toString());
 
         params.delete('edit');
         params.delete('new');
@@ -240,7 +239,7 @@
         }
 
         event.preventDefault();
-        void goto(urlClosed(), { keepFocus: false, noScroll: true });
+        void goto(urlClosed(), { reset: false });
     }
 
     function trackCreate({ cancel }: { cancel: () => void }): ReturnType<SubmitFunction> {

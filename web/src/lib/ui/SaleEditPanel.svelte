@@ -1,6 +1,5 @@
 <script lang="ts">
-    import type { SubmitFunction } from '@sveltejs/kit';
-    import { enhance } from '$app/forms';
+    import { enhance, type SubmitFunction } from '$app/forms';
     import { dateTime, shortDate, signedMoney } from '$lib/format';
     import { parseAmount, saleNet } from '$lib/sale-math';
     import {

@@ -45,7 +45,7 @@
         }
 
         event.preventDefault();
-        void goto(selectHref, { noScroll: true, keepFocus: true });
+        void goto(selectHref, { reset: false });
     }
 </script>
 

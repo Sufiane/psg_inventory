@@ -1,3 +1,4 @@
+import type { ReadonlyURL } from '$app/state';
 import { saleNet } from './sale-math';
 import type { SaleListItem, SaleStatus } from './types';
 
@@ -16,7 +17,7 @@ const TAB_LABELS: { filter: StatusFilter; label: string }[] = [
     { filter: 'GIFTED', label: 'Gifted' },
 ];
 
-export function parseStatusParam(url: URL): StatusFilter {
+export function parseStatusParam(url: ReadonlyURL): StatusFilter {
     const raw = url.searchParams.get('status')?.toUpperCase();
 
     return STATUSES.find((status) => status === raw) ?? 'all';
@@ -69,11 +70,11 @@ export function sortSales(
     );
 }
 
-export function statusTabs(url: URL): StatusTab[] {
+export function statusTabs(url: ReadonlyURL): StatusTab[] {
     const current = parseStatusParam(url);
 
     return TAB_LABELS.map(({ filter, label }) => {
-        const params = new URLSearchParams(url.searchParams);
+        const params = new URLSearchParams(url.searchParams.toString());
 
         params.delete('edit');
         params.delete('new');

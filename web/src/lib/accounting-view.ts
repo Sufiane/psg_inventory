@@ -1,3 +1,4 @@
+import type { ReadonlyURL } from '$app/state';
 import type { MatchId } from '@psg/shared/ids';
 import type { FormattedMatch, SaleListItem, SaleStatus } from './types';
 import { dominantStatus } from './sale-math';
@@ -139,8 +140,8 @@ export function hiddenWithSales(segments: StripSegment[], venue: Venue): number 
     ).length;
 }
 
-export function venueHref(url: URL, venue: Venue): string {
-    const params = new URLSearchParams(url.searchParams);
+export function venueHref(url: ReadonlyURL, venue: Venue): string {
+    const params = new URLSearchParams(url.searchParams.toString());
 
     if (venue === 'both') {
         params.delete('venue');
