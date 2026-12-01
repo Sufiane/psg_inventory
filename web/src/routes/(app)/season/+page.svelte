@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { ActionData, PageData } from './$types';
-    import { enhance } from '$app/forms';
-    import type { SubmitFunction } from '@sveltejs/kit';
+    import { enhance, type SubmitFunction } from '$app/forms';
     import { money } from '$lib/format';
     import Button from '$lib/ui/Button.svelte';
     import Spinner from '$lib/ui/Spinner.svelte';

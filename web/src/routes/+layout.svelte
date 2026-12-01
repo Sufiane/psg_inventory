@@ -4,7 +4,7 @@
     import '../app.css';
     import type { Snippet } from 'svelte';
     import type { LayoutData } from './$types';
-    import { browser, dev } from '$app/environment';
+    import { browser, dev } from '$app/env';
     import { page } from '$app/state';
     import SeasonSelect from '$lib/ui/SeasonSelect.svelte';
     import UserMenu from '$lib/ui/UserMenu.svelte';

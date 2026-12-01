@@ -41,7 +41,7 @@
     const clearHref = $derived(data.year !== null ? `?year=${data.year}` : '?');
 
     function queryHref(set: Record<string, string>, drop: string[] = []): string {
-        const params = new URLSearchParams(page.url.searchParams);
+        const params = new URLSearchParams(page.url.searchParams.toString());
 
         for (const key of drop) {
             params.delete(key);

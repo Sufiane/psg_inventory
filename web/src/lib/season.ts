@@ -1,3 +1,4 @@
+import type { ReadonlyURL } from '$app/state';
 import type { SeasonYear } from '@psg/shared/time';
 
 const AUGUST = 7;
@@ -24,7 +25,7 @@ const SEASON_OR_ALL_PATHS = new Set(['/sales', '/accounting']);
 
 export type SeasonScope = 'none' | 'season' | 'season-or-all';
 
-export function parseSeasonParam(url: URL): SeasonYear | 'all' | null {
+export function parseSeasonParam(url: ReadonlyURL): SeasonYear | 'all' | null {
     const raw = url.searchParams.get('year');
 
     if (raw === 'all') {
@@ -38,14 +39,14 @@ export function parseSeasonParam(url: URL): SeasonYear | 'all' | null {
     return null;
 }
 
-export function parseSeasonYearParam(url: URL): SeasonYear | null {
+export function parseSeasonYearParam(url: ReadonlyURL): SeasonYear | null {
     const parsed = parseSeasonParam(url);
 
     return parsed === 'all' ? null : parsed;
 }
 
 export function resolveSeason(
-    url: URL,
+    url: ReadonlyURL,
     allowAll: boolean,
     now: Date = new Date(),
 ): SeasonYear | 'all' {
@@ -58,7 +59,7 @@ export function resolveSeason(
     return parsed === null || parsed === 'all' ? seasonStartYearFromDate(now) : parsed;
 }
 
-export function resolveSeasonYear(url: URL, now: Date = new Date()): SeasonYear {
+export function resolveSeasonYear(url: ReadonlyURL, now: Date = new Date()): SeasonYear {
     return resolveSeason(url, false, now) as SeasonYear;
 }
 
@@ -73,7 +74,7 @@ export function seasonScope(pathname: string): SeasonScope {
     return SEASON_OR_ALL_PATHS.has(path) ? 'season-or-all' : 'none';
 }
 
-export function carrySeason(href: string, from: URL): string {
+export function carrySeason(href: string, from: ReadonlyURL): string {
     const year = parseSeasonParam(from);
 
     if (year === null) {
@@ -96,7 +97,7 @@ export function carrySeason(href: string, from: URL): string {
     return `${path}?${params.toString()}${hash}`;
 }
 
-export function retainedParams(url: URL): [string, string][] {
+export function retainedParams(url: ReadonlyURL): [string, string][] {
     const pairs: [string, string][] = [];
 
     for (const name of RETAINED_PARAMS) {

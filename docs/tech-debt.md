@@ -23,3 +23,13 @@ and tab counts are computed client-side over the full list, so paging needs serv
 aggregates; payload is about 100-200 KB after several seasons. Acting costs backend
 pagination plus an aggregate endpoint, plus web changes (two tickets). Trigger: p95 payload
 over about 1 MB or a user with thousands of sales.
+
+## Web still resolves `$lib` through the deprecated `config.alias` (PSG-116)
+
+SvelteKit 3 removed the built-in `$lib` alias. The kit 3 upgrade kept `$lib` and
+`@psg/shared/*` working through `alias` in `web/vite.config.ts`, so web commands print a
+`config_option_deprecated_alias` warning. Deferred because the replacement, `#lib` subpath
+imports, needs an explicit file extension on all ~200 imports, which is too much churn for a
+security bump. `@psg/shared` can't be a subpath import either, because it lives outside
+`web/`. Acting costs a mechanical import rewrite, plus making `shared` a workspace dependency
+of `web`.
