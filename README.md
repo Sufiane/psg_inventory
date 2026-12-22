@@ -103,6 +103,18 @@ npm run start:prod
 
 The server starts on port **7777** by default.
 
+### Production migrations
+
+Railway runs `npm run db:migrate:deploy` (`prisma migrate deploy`) as the `deploy.preDeployCommand`
+in [`railway.json`](railway.json) before each start. A failing migration fails the deploy and the
+previous release keeps serving. Migrations must stay backward-compatible with the previous
+release: if the app fails to start after a successful migration, the old release runs against the
+new schema.
+
+On a database not yet managed by `prisma migrate` (no `_prisma_migrations` table, or recorded
+history that differs from `src/prisma/migrations`), the first run fails with P3005. Baseline first
+with `prisma migrate resolve --applied <name>`.
+
 ## Demo Accounts
 
 Seeded by `npm run local:db:seed` (re-running wipes & re-seeds these two users only).
