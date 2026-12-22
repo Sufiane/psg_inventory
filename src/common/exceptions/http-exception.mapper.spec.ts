@@ -1,6 +1,7 @@
 import {
     BadRequestException,
     ConflictException,
+    InternalServerErrorException,
     NotFoundException,
 } from '@nestjs/common';
 
@@ -37,6 +38,17 @@ describe('toHttpException', () => {
 
             expect(result).toBeInstanceOf(BadRequestException);
             expect(result.getStatus()).toBe(400);
+        });
+    });
+
+    describe('when the error is not a DomainException', () => {
+        it('collapses to a 500 with the internal error code', () => {
+            const result = toHttpException(new Error('boom'));
+
+            expect(result).toBeInstanceOf(InternalServerErrorException);
+            expect(result.getResponse()).toEqual(
+                new InternalServerErrorException(ErrorCode.INTERNAL_ERROR).getResponse(),
+            );
         });
     });
 });
