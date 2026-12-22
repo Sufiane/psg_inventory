@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { api } from '$lib/api';
+import { failureFromApiError } from '$lib/api-error';
 import type { SeasonPass } from '$lib/types';
 import { resolveSeasonYear } from '$lib/season';
 
@@ -89,9 +90,7 @@ export const actions: Actions = {
                 json: { ...payload, seasonStartYear: Number(yearRaw) },
             });
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Save failed.';
-
-            return fail(400, { message });
+            return failureFromApiError(event, err, 'Save failed.', 'season.create');
         }
 
         return { success: true, info: `Pass added to season ${yearRaw}.` };
@@ -117,9 +116,7 @@ export const actions: Actions = {
                 json: payload,
             });
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Save failed.';
-
-            return fail(400, { message });
+            return failureFromApiError(event, err, 'Save failed.', 'season.update');
         }
 
         return { success: true, info: 'Pass updated.' };
@@ -139,9 +136,7 @@ export const actions: Actions = {
                 expectEmpty: true,
             });
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Delete failed.';
-
-            return fail(400, { message });
+            return failureFromApiError(event, err, 'Delete failed.', 'season.remove');
         }
 
         return { success: true, info: 'Pass removed.' };

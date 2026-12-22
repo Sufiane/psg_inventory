@@ -33,3 +33,11 @@ imports, needs an explicit file extension on all ~200 imports, which is too much
 security bump. `@psg/shared` can't be a subpath import either, because it lives outside
 `web/`. Acting costs a mechanical import rewrite, plus making `shared` a workspace dependency
 of `web`.
+
+## Open redirect on login/register `next` param (PSG-120)
+
+The login and register flows redirect to the `next` query param without checking it is a
+same-origin relative path, so a crafted link can send a user to an external site after
+sign-in. Pre-existing, found while adding `/login?next=` redirects for PSG-119; deferred
+because it is out of scope for that fix. Acting costs a small validator (accept only paths
+starting with a single `/`, reject `//` and schemes) applied in both flows, plus tests.

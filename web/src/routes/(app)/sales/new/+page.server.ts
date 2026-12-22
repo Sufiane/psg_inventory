@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { api } from '$lib/api';
+import { failureFromApiError } from '$lib/api-error';
 import { splitByKickoff } from '$lib/matches';
 import { parseAllocationsFromForm } from '$lib/sale-allocations';
 import { validateWholeEuro } from '$lib/whole-euro';
@@ -65,9 +66,7 @@ export const actions: Actions = {
                 },
             });
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Failed to create sale.';
-
-            return fail(400, { message });
+            return failureFromApiError(event, err, 'Failed to create sale.', 'sales.new');
         }
 
         throw redirect(303, '/sales');

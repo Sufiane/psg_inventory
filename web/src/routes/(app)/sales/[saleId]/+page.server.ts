@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { api } from '$lib/api';
+import { failureFromApiError } from '$lib/api-error';
 import { passesForSale } from '$lib/sale-passes';
 import { readPayload } from './read-payload';
 import type { SaleDetail, SeasonPass } from '$lib/types';
@@ -32,9 +33,7 @@ export const actions: Actions = {
                 expectEmpty: true,
             });
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Update failed.';
-
-            return fail(400, { message });
+            return failureFromApiError(event, err, 'Update failed.', 'sale.update');
         }
 
         throw redirect(303, '/sales');
@@ -46,9 +45,7 @@ export const actions: Actions = {
         try {
             await api(event, `/sales/${saleId}`, { method: 'DELETE', expectEmpty: true });
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Delete failed.';
-
-            return fail(400, { message });
+            return failureFromApiError(event, err, 'Delete failed.', 'sale.delete');
         }
 
         throw redirect(303, '/sales');
