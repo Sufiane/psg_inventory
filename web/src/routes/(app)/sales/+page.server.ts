@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { SeasonYear } from '@psg/shared/time';
 import type { Actions, PageServerLoad } from './$types';
 import { api } from '$lib/api';
+import { failureFromApiError } from '$lib/api-error';
 import { splitByKickoff } from '$lib/matches';
 import { parseAllocationsFromForm } from '$lib/sale-allocations';
 import { validateWholeEuro } from '$lib/whole-euro';
@@ -127,9 +128,7 @@ export const actions: Actions = {
                 expectEmpty: true,
             });
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Update failed.';
-
-            return fail(400, { message });
+            return failureFromApiError(event, err, 'Update failed.', 'sales.update');
         }
 
         const yearParam = event.url.searchParams.get('year');
@@ -149,9 +148,7 @@ export const actions: Actions = {
         try {
             await api(event, `/sales/${saleId}`, { method: 'DELETE', expectEmpty: true });
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Delete failed.';
-
-            return fail(400, { message });
+            return failureFromApiError(event, err, 'Delete failed.', 'sales.delete');
         }
 
         const yearParam = event.url.searchParams.get('year');
@@ -203,9 +200,12 @@ export const actions: Actions = {
                 },
             });
         } catch (err) {
-            const message = err instanceof Error ? err.message : 'Failed to create sale.';
-
-            return fail(400, { message });
+            return failureFromApiError(
+                event,
+                err,
+                'Failed to create sale.',
+                'sales.create',
+            );
         }
 
         const yearParam = event.url.searchParams.get('year');
