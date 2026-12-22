@@ -1,7 +1,7 @@
 {
   "$schema": "https://railway.app/railway.schema.json",
   "deploy": {
-    "preDeployCommand": "npm run db:migrate:deploy",
+    "preDeployCommand": "sh -c 'for attempt in 1 2 3 4 5; do npm run db:migrate:deploy && exit 0; sleep 5; done; exit 1'",
     "startCommand": "npm run start:prod"
   }
 }
