@@ -6,6 +6,7 @@ import { ConfigModule } from '@nestjs/config';
 import { validate } from './env.schema';
 import { JwtAuthGuard } from './shared/guards/jwt.guard';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { RateLimitGuard } from './shared/guards/rate-limit.guard';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { MatchesModule } from './api/matches/matches.module';
 import { SalesModule } from './api/sales/sales.module';
@@ -74,6 +75,10 @@ import { RecipientsModule } from './api/recipients/recipients.module';
         {
             provide: APP_GUARD,
             useClass: JwtAuthGuard,
+        },
+        {
+            provide: APP_GUARD,
+            useClass: RateLimitGuard,
         },
         {
             provide: APP_FILTER,

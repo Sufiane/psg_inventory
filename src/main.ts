@@ -22,6 +22,8 @@ async function bootstrap(): Promise<void> {
     // wrapping entirely; the resulting middleware registration is identical.
     app.getHttpAdapter().getInstance().use(helmet());
 
+    app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     app.enableShutdownHooks();
 

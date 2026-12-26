@@ -25,4 +25,9 @@ export enum ErrorCode {
     ASK_LLM_UNAVAILABLE = 'ask_llm_unavailable',
     ASK_RATE_LIMITED = 'ask_rate_limited',
     ASK_UNANSWERABLE = 'ask_unanswerable',
+    INVALID_REFRESH_TOKEN = 'invalid_refresh_token',
+    REFRESH_TOKEN_REUSED = 'refresh_token_reused',
+    USER_NO_LONGER_EXISTS = 'user_no_longer_exists',
+    REFRESH_TOKEN_NOT_OWNED = 'refresh_token_not_owned',
+    RATE_LIMITED = 'rate_limited',
 }

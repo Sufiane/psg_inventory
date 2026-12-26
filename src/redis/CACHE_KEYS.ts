@@ -21,6 +21,8 @@ export default {
         `accounting:v2:user:id:${userId}:amortization:${seasonStartYear}` as CacheKey<Amortization>,
     askRateLimit: (userId: UserId, hourBucket: string): CacheKey<number> =>
         `ask:user:id:${userId}:hour:${hourBucket}` as CacheKey<number>,
+    rateLimit: (scope: string, clientId: string): CacheKey<number> =>
+        `rate-limit:${scope}:client:${clientId}` as CacheKey<number>,
     invalidateAccounting: (userId: UserId): CacheKeyPattern =>
         `accounting:v2:user:id:${userId}:*` as CacheKeyPattern,
     // Cache keys are built from the query *window* start (a season boundary),
