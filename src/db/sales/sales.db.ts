@@ -167,37 +167,39 @@ export class SalesDb implements ISalesDbService {
     }
 
     async cancelMany(): Promise<void> {
-        const affected = await this.prisma.sales.findMany({
-            select: { id: true, userId: true },
-            where: {
-                Match: { is: { date: { lte: new Date() } } },
-                status: SaleStatus.PENDING,
-            },
+        const now = new Date();
+
+        const affected = await this.prisma.$transaction(async (tx) => {
+            const pending = await tx.sales.findMany({
+                select: { id: true, userId: true },
+                where: {
+                    Match: { is: { date: { lte: now } } },
+                    status: SaleStatus.PENDING,
+                },
+            });
+
+            if (pending.length === 0) {
+                return pending;
+            }
+
+            await tx.sales.updateMany({
+                data: {
+                    status: SaleStatus.CANCELLED,
+                    cancelledAt: now,
+                    soldAt: null,
+                },
+                where: {
+                    id: { in: pending.map((sale) => sale.id) },
+                    status: SaleStatus.PENDING,
+                },
+            });
+
+            return pending;
         });
 
         if (affected.length === 0) {
             return;
         }
-
-        const cancelledAt = new Date();
-
-        await this.prisma.sales.updateMany({
-            data: {
-                status: SaleStatus.CANCELLED,
-                cancelledAt,
-                soldAt: null,
-            },
-            where: {
-                Match: {
-                    is: {
-                        date: {
-                            lte: new Date(),
-                        },
-                    },
-                },
-                status: SaleStatus.PENDING,
-            },
-        });
 
         const userIds = [...new Set(affected.map((sale) => sale.userId as UserId))];
 

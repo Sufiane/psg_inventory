@@ -61,6 +61,134 @@ describe('SalesDb', () => {
         module.useLogger(false);
     });
 
+    describe('cancelMany', () => {
+        const now = new Date('2026-12-26T00:00:00.000Z');
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.setSystemTime(now);
+            prismaService.$transaction.mockImplementation((async (
+                callback: (tx: unknown) => Promise<unknown>,
+            ) => callback(prismaService)) as never);
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        describe('when no pending sale is past kickoff', () => {
+            beforeEach(() => {
+                prismaService.sales.findMany.mockResolvedValue([]);
+            });
+
+            it('updates nothing', async () => {
+                await service.cancelMany();
+
+                expect(prismaService.sales.updateMany).not.toHaveBeenCalled();
+            });
+
+            it('invalidates nothing', async () => {
+                await service.cancelMany();
+
+                expect(redisService.invalidate).not.toHaveBeenCalled();
+                expect(redisService.invalidatePattern).not.toHaveBeenCalled();
+            });
+        });
+
+        describe('when pending sales are past kickoff', () => {
+            const otherUserId = 'user-2' as UserId;
+
+            beforeEach(() => {
+                prismaService.sales.findMany.mockResolvedValue([
+                    { id: 'sale-1', userId },
+                    { id: 'sale-2', userId },
+                    { id: 'sale-3', userId: otherUserId },
+                ] as never);
+            });
+
+            it('scans pending sales whose match date has passed', async () => {
+                await service.cancelMany();
+
+                expect(prismaService.sales.findMany).toHaveBeenCalledWith({
+                    select: { id: true, userId: true },
+                    where: {
+                        Match: { is: { date: { lte: now } } },
+                        status: SaleStatus.PENDING,
+                    },
+                });
+            });
+
+            it('cancels exactly the scanned sales, still pending', async () => {
+                await service.cancelMany();
+
+                expect(prismaService.sales.updateMany).toHaveBeenCalledWith({
+                    data: {
+                        status: SaleStatus.CANCELLED,
+                        cancelledAt: now,
+                        soldAt: null,
+                    },
+                    where: {
+                        id: { in: ['sale-1', 'sale-2', 'sale-3'] },
+                        status: SaleStatus.PENDING,
+                    },
+                });
+            });
+
+            it('runs the scan and update in one transaction', async () => {
+                await service.cancelMany();
+
+                expect(prismaService.$transaction).toHaveBeenCalledTimes(1);
+            });
+
+            it('invalidates each sale cache key', async () => {
+                await service.cancelMany();
+
+                expect(redisService.invalidate).toHaveBeenCalledTimes(3);
+                expect(redisService.invalidate).toHaveBeenCalledWith(
+                    CACHE_KEYS.sale(otherUserId, 'sale-3' as SaleId),
+                );
+            });
+
+            it('invalidates sales and accounting patterns once per user', async () => {
+                await service.cancelMany();
+
+                expect(redisService.invalidatePattern).toHaveBeenCalledTimes(4);
+                expect(redisService.invalidatePattern).toHaveBeenCalledWith(
+                    CACHE_KEYS.invalidateSales(userId),
+                );
+                expect(redisService.invalidatePattern).toHaveBeenCalledWith(
+                    CACHE_KEYS.invalidateAccounting(otherUserId),
+                );
+            });
+
+            describe('when a cache invalidation fails', () => {
+                beforeEach(() => {
+                    redisService.invalidate.mockRejectedValue(new Error('redis_down'));
+                });
+
+                it('still resolves', async () => {
+                    await expect(service.cancelMany()).resolves.toBeUndefined();
+                });
+            });
+        });
+
+        describe('when the transaction fails', () => {
+            beforeEach(() => {
+                prismaService.$transaction.mockRejectedValue(new Error('tx_failed'));
+            });
+
+            it('rejects', async () => {
+                await expect(service.cancelMany()).rejects.toThrow('tx_failed');
+            });
+
+            it('invalidates nothing', async () => {
+                await service.cancelMany().catch(() => undefined);
+
+                expect(redisService.invalidate).not.toHaveBeenCalled();
+            });
+        });
+    });
+
     describe('getOneSale', () => {
         it('queries prisma.sales.findUnique scoped to the user', async () => {
             prismaService.sales.findUnique.mockResolvedValueOnce(null);
