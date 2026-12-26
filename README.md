@@ -1,39 +1,50 @@
 # PSG Inventory
 
-A NestJS REST API for managing Paris Saint-Germain match ticket inventory and sales. 
-Track ticket listings, monitor financial performance, and fetch live match data from the Football Data API.
+A ticket-inventory app for Paris Saint-Germain matches: a NestJS REST API plus a SvelteKit web app
+([`web/`](web)). Track ticket listings, sales and gifts, monitor financial performance, and fetch
+live match data from the Football Data API.
 
 ## Features
 
-- JWT authentication with role-based access control (USER / ADMIN)
-- Full CRUD for ticket sales with status tracking (PENDING → SOLD / CANCELLED)
+- JWT authentication with refresh tokens and role-based access control (USER / ADMIN)
+- Ticket sales with status tracking: `PENDING` → `SOLD` / `CANCELLED` / `GIFTED`
+- Gifts: a `GIFTED` sale is tied to a named recipient (per-user recipient list, `GET /recipients`);
+  `scripts/ungift-sale.ts` (`npm run ungift`) reverts a gift
 - Automatic profit calculation accounting for PSG's 12% commission
+- Season passes (price, seat, per-sale allocation) and season amortization
 - Financial summaries (current season, specific season, all-time)
+- CSV sales import: preview → validate → commit, with batch delete
+- `POST /ask`: natural-language questions about your inventory, answered by Google Gemini
+  (optional, rate limited per user)
 - Match data sync from the Football Data API
 - Redis caching with smart invalidation
-- Scheduled job for auto-cancelling stale sales
+- Daily job (midnight) cancelling `PENDING` sales whose match has already started
+- Installable PWA web app (SvelteKit on Cloudflare Workers)
+- Playwright end-to-end suite, run in CI
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Framework | NestJS 10 (Express) |
-| Language | TypeScript 5 |
+| Framework | NestJS 12 (Express) |
+| Language | TypeScript 6 |
 | Database | PostgreSQL + Prisma 6 |
 | Cache | Redis |
 | Auth | JWT + Passport.js + bcrypt |
 | External API | Football Data API v4 |
-| Testing | Jest |
+| LLM | Google Gemini (`@google/genai`) |
+| Web | SvelteKit 3 + Svelte 5 + Tailwind 4, deployed on Cloudflare (`web/`) |
+| Testing | Vitest (unit + real-database integration), Playwright (e2e) |
 
 ## Prerequisites
 
-- Node.js >= 22.12
+- Node.js 24.21.0 (pinned in `package.json` `engines` and CI)
 - Docker (runs the local PostgreSQL *and* Redis used in dev/test — see [Local Stack](#local-stack))
 
 ## Installation
 
 ```bash
-git clone https://github.com/your-username/psg_inventory.git
+git clone https://github.com/Sufiane/psg_inventory.git
 cd psg_inventory
 npm install
 ```
@@ -82,13 +93,21 @@ workspace's own containers and volumes.
 
 ## Environment Variables
 
-| Variable | Description |
-|---|---|
-| `DATABASE_URL` | PostgreSQL connection string |
-| `JWT_SECRET` | Secret key for signing JWT tokens |
-| `JWT_EXPIRES` | Token expiration (e.g. `1d`) |
-| `FOOTBALL_DATA_API_KEY` | API key for [football-data.org](https://www.football-data.org) |
-| `REDIS_URL` | Redis connection string |
+Validated at boot by [`src/env.schema.ts`](src/env.schema.ts); see [`.env.example`](.env.example).
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | yes (Prisma) | PostgreSQL connection string |
+| `JWT_SECRET` | yes | Secret key for signing JWT tokens |
+| `JWT_EXPIRES` | yes | Access token expiration (e.g. `1d`) |
+| `FOOTBALL_DATA_API_KEY` | yes | API key for [football-data.org](https://www.football-data.org) |
+| `REDIS_URL` | yes | Redis connection string |
+| `REFRESH_TOKEN_EXPIRES_SEC` | no | Refresh token lifetime in seconds (default 7 days) |
+| `FRONTEND_ORIGIN` | no | Comma-separated CORS origins (default `http://localhost:5173`) |
+| `PORT` | no | Server port (default 7777) |
+| `GEMINI_API_KEY` | no | Enables `POST /ask`; without it the app boots and only `/ask` fails |
+| `ASK_RATE_LIMIT_PER_HOUR` | no | Max `/ask` questions per user per hour (default 20) |
+| `OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET` | no | [`@nestjs/observe`](https://observe.nestjs.com) telemetry; unset = off |
 
 ## Running the App
 
@@ -101,7 +120,20 @@ npm run build
 npm run start:prod
 ```
 
-The server starts on port **7777** by default.
+The server starts on port **7777** by default. `GET /health` is public (`?db=true` also checks the
+database).
+
+### Web app
+
+```bash
+cd web
+npm install
+echo "BACKEND_URL=http://localhost:7777" > .dev.vars  # backend the app proxies to
+npm run dev                                           # http://localhost:5173
+```
+
+Other scripts: `npm run build`, `npm run preview`, `npm test`, `npm run lint`, `npm run typecheck`.
+`web/` has its own `package.json` and lockfile.
 
 ### Production migrations
 
@@ -132,14 +164,19 @@ holds real synced matches is left untouched.
 ## Tests
 
 ```bash
-npm run test          # unit tests
-npm run test:cov      # with coverage report
+npm run test              # unit tests (Vitest, src/**/*.spec.ts)
+npm run test:cov          # with coverage report
+npm run test:integration  # real-database specs (src/**/*.int-spec.ts); needs the local stack, migrated
+npm run typecheck && npm run lint && npm run lint:deps
 ```
+
+The web app has its own `npm test` (Vitest) under `web/`.
 
 ## E2E Tests
 
-Playwright specs in [`e2e/`](e2e) cover the critical paths end to end: login, sale
-create/SOLD/GIFTED/delete, and season-pass create/update/delete. `e2e/` is its own npm
+Playwright specs in [`e2e/`](e2e) cover the critical paths end to end: login, dashboard, matches,
+accounting, sale create/SOLD/GIFTED/delete, CSV sales import, commission, and season-pass
+create/update/delete. `e2e/` is its own npm
 package (own `package.json`, own lockfile) — install its dependencies separately from
 the root.
 
@@ -179,7 +216,7 @@ npx playwright install --with-deps chromium
 npm test
 ```
 
-CI runs this same sequence automatically on every pull request as the required `E2E`
+CI runs this same sequence (plus `npm run test:integration`) automatically on every pull request as the required `E2E`
 check (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)) — a failing e2e run
 blocks merge the same way a failing `checks` run does.
 
@@ -188,14 +225,16 @@ the `playwright-report` artifact from the failed CI run's Actions summary page.
 
 ## API Overview
 
-All endpoints except `POST /users` and `POST /users/login` require a `Bearer` JWT token.
-Admin endpoints additionally require the `ADMIN` role.
+All endpoints except `POST /users`, `POST /users/login`, `POST /auth/refresh` and `GET /health`
+require a `Bearer` JWT token. Admin endpoints additionally require the `ADMIN` role.
 
-### Users
+### Users & auth
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | POST | `/users` | Public | Register a new user |
-| POST | `/users/login` | Public | Login, returns JWT token |
+| POST | `/users/login` | Public | Login, returns access + refresh tokens |
+| POST | `/auth/refresh` | Public | Exchange a refresh token for a new token pair |
+| POST | `/auth/logout` | JWT | Revoke a refresh token |
 
 ### Matches
 | Method | Path | Auth | Description |
@@ -210,10 +249,39 @@ Admin endpoints additionally require the `ADMIN` role.
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/sales` | JWT | List the authenticated user's sales |
+| GET | `/sales/current-season` | JWT | Sales for the current season |
+| GET | `/sales/season/:seasonStartYear` | JWT | Sales for a given season |
+| GET | `/sales/grouped` | JWT | Sales grouped by match |
+| GET | `/sales/match/:matchId` | JWT | Sales for one match |
+| GET | `/sales/commission` | JWT | The commission rate |
 | GET | `/sales/:saleId` | JWT | Get a single sale |
 | POST | `/sales` | JWT | Create a sale (optional `status`, `recipientName`; `listedPrice` optional for GIFTED) |
 | POST | `/sales/update` | JWT | Update an existing sale |
 | DELETE | `/sales/:saleId` | JWT | Delete a sale |
+
+### Sales import (CSV)
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| POST | `/sales/import/preview` | JWT | Upload a CSV (multipart `file`, max 512 KB) and get a draft |
+| POST | `/sales/import/validate` | JWT | Re-validate an edited draft |
+| POST | `/sales/import/commit` | JWT | Create the sales from a draft |
+| DELETE | `/sales/import/:batchId` | JWT | Delete an imported batch |
+
+### Season passes
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/season-passes` | JWT | List season passes |
+| GET | `/season-passes/current-season` | JWT | Passes for the current season |
+| GET | `/season-passes/:passId` | JWT | Get a pass |
+| POST | `/season-passes` | JWT | Create a pass |
+| PUT | `/season-passes/:passId` | JWT | Update a pass |
+| DELETE | `/season-passes/:passId` | JWT | Delete a pass |
+
+### Recipients & Ask
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/recipients` | JWT | List the user's gift recipients |
+| POST | `/ask` | JWT | Ask a natural-language question (`question`, 3–500 chars) |
 
 ### Accounting
 | Method | Path | Auth | Description |
@@ -221,6 +289,7 @@ Admin endpoints additionally require the `ADMIN` role.
 | GET | `/accounting/current-season` | JWT | Financial summary for the current season |
 | GET | `/accounting/all-time` | JWT | All-time financial summary |
 | GET | `/accounting/season/:seasonStartYear` | JWT | Summary for a given season |
+| GET | `/accounting/amortization/:seasonStartYear` | JWT | Season-pass amortization for a season |
 
 ### Admin
 | Method | Path | Auth | Description |
@@ -228,6 +297,8 @@ Admin endpoints additionally require the `ADMIN` role.
 | POST | `/admin/matches/load/current-season` | JWT + ADMIN | Sync current season matches from Football Data API |
 | POST | `/admin/matches/load/:seasonStartYear` | JWT + ADMIN | Sync a specific season from Football Data API |
 | POST | `/admin/matches` | JWT + ADMIN | Manually create a match |
+| POST | `/admin/users/cache/flush` | JWT + ADMIN | Flush a user's cached data |
+| POST | `/cron/cancel-sales` | JWT + ADMIN | Run the stale-sale cancellation job now |
 
 ## Project Structure
 
@@ -236,17 +307,29 @@ src/
 ├── api/
 │   ├── users/          # Registration & login
 │   ├── matches/        # Match endpoints
-│   ├── sales/          # Sales CRUD
+│   ├── sales/          # Sales CRUD, gifts (usecases/)
+│   ├── sales-import/   # CSV import
+│   ├── season-passes/  # Season passes
+│   ├── recipients/     # Gift recipients
 │   ├── accounting/     # Financial reporting
+│   ├── ask/            # LLM Q&A
+│   ├── health/         # Health check
 │   └── admin/          # Admin-only operations
-├── auth/               # JWT & Local strategies
+├── auth/               # JWT & Local strategies, refresh tokens
 ├── db/                 # Prisma database layer
 ├── football-data/      # Football Data API client
+├── llm/                # Gemini client
 ├── redis/              # Redis caching service
 ├── crons/              # Scheduled tasks
 ├── common/             # Exception handling
 ├── shared/             # Guards, decorators, constants, utils
 ├── prisma/
-│   └── schema.prisma   # Database schema
+│   ├── schema.prisma   # Database schema
+│   └── migrations/
 └── env.schema.ts       # Environment variable validation
+shared/                 # Branded types shared by backend and web (@psg/shared)
+web/                    # SvelteKit web app (own package.json)
+e2e/                    # Playwright suite (own package.json)
+scripts/                # Seeds and ungift CLI
+docs/                   # Specs, plans, tech-debt
 ```
