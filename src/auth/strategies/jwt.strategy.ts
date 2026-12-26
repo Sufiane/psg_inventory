@@ -3,7 +3,6 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { UserId } from '@psg/shared/ids';
-import type { Email } from '@psg/shared/strings';
 import { IUsersDbService } from '../../db/users/users.db.interface';
 import { AuthenticatedUser } from '../../shared/types/authenticated-user.type';
 import { omit } from 'radash';
@@ -23,11 +22,8 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
 
     // REMARKS: we could add a cache store, to store db responses to avoid
     // multiple db calls for the same user in a short period of time
-    async validate(payload: {
-        sub: UserId;
-        email: Email;
-    }): Promise<AuthenticatedUser | undefined> {
-        const user = await this.usersDbService.findOneByEmail(payload.email);
+    async validate(payload: { sub: UserId }): Promise<AuthenticatedUser | undefined> {
+        const user = await this.usersDbService.findById(payload.sub);
 
         if (!user) {
             return undefined;

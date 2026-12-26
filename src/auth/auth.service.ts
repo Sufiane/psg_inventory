@@ -1,9 +1,4 @@
-import {
-    ForbiddenException,
-    Injectable,
-    Logger,
-    UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -13,6 +8,8 @@ import type { UserId } from '@psg/shared/ids';
 import type { Email, HashedPassword, JwtToken, RefreshToken } from '@psg/shared/strings';
 import { omit } from 'radash';
 
+import { DomainException } from '../common/exceptions/domain.exception';
+import { ErrorCode } from '../common/exceptions/error-codes.enum';
 import { IUsersDbService } from '../db/users/users.db.interface';
 import CACHE_KEYS from '../redis/CACHE_KEYS';
 import { RedisService } from '../redis/redis.service';
@@ -74,7 +71,9 @@ export class AuthService implements IAuthService {
         const parsed = parseRefreshToken(refreshToken);
 
         if (!parsed) {
-            throw new UnauthorizedException('invalid refresh token');
+            this.logger.warn('refresh rejected: malformed refresh token');
+
+            throw new DomainException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
 
         const { familyId, secret } = parsed;
@@ -89,7 +88,7 @@ export class AuthService implements IAuthService {
                 CACHE_KEYS.invalidateRefreshFamily(familyId),
             );
 
-            throw new UnauthorizedException('refresh token reused');
+            throw new DomainException(ErrorCode.REFRESH_TOKEN_REUSED);
         }
 
         await this.redisService.invalidate(key);
@@ -102,10 +101,14 @@ export class AuthService implements IAuthService {
                 CACHE_KEYS.invalidateRefreshFamily(familyId),
             );
 
-            throw new UnauthorizedException('user no longer exists');
+            this.logger.warn(
+                `refresh rejected: user=${userId} no longer exists; family=${familyId} revoked`,
+            );
+
+            throw new DomainException(ErrorCode.USER_NO_LONGER_EXISTS);
         }
 
-        return this.issueTokenPair(user.id, user.email, undefined, familyId);
+        return this.issueTokenPair(user.id, user.email, user.role, familyId);
     }
 
     async logout(userId: UserId, refreshToken: RefreshToken): Promise<void> {
@@ -128,7 +131,11 @@ export class AuthService implements IAuthService {
         // Refuse to revoke another user's session even if the caller holds
         // a valid access token of their own.
         if (stored.value !== userId) {
-            throw new ForbiddenException('refresh token does not belong to caller');
+            this.logger.warn(
+                `logout rejected: user=${userId} presented refresh token owned by user=${String(stored.value)} family=${parsed.familyId}`,
+            );
+
+            throw new DomainException(ErrorCode.REFRESH_TOKEN_NOT_OWNED);
         }
 
         await this.redisService.invalidatePattern(
