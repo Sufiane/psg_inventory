@@ -7,6 +7,7 @@ import {
     HttpStatus,
     InternalServerErrorException,
     NotFoundException,
+    UnauthorizedException,
     UnprocessableEntityException,
 } from '@nestjs/common';
 
@@ -63,6 +64,16 @@ const map: Record<ErrorCode, () => HttpException> = {
         new HttpException(ErrorCode.ASK_RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS),
     [ErrorCode.ASK_UNANSWERABLE]: () =>
         new UnprocessableEntityException(ErrorCode.ASK_UNANSWERABLE),
+    [ErrorCode.INVALID_REFRESH_TOKEN]: () =>
+        new UnauthorizedException(ErrorCode.INVALID_REFRESH_TOKEN),
+    [ErrorCode.REFRESH_TOKEN_REUSED]: () =>
+        new UnauthorizedException(ErrorCode.REFRESH_TOKEN_REUSED),
+    [ErrorCode.USER_NO_LONGER_EXISTS]: () =>
+        new UnauthorizedException(ErrorCode.USER_NO_LONGER_EXISTS),
+    [ErrorCode.REFRESH_TOKEN_NOT_OWNED]: () =>
+        new ForbiddenException(ErrorCode.REFRESH_TOKEN_NOT_OWNED),
+    [ErrorCode.RATE_LIMITED]: () =>
+        new HttpException(ErrorCode.RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS),
 };
 
 export function toHttpException(e: unknown): HttpException {

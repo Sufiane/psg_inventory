@@ -1,5 +1,7 @@
 import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
 
+import { Roles } from '../../shared/decorators/roles.decorator';
+import { Roles as Role } from '../../shared/types/roles.type';
 import { RolesGuard } from '../../shared/guards/role.guard';
 import { CreateMatchDto } from './dto/create-match.dto';
 import { LoadSeasonMatchesDto } from './dto/load-season-matches.dto';
@@ -8,6 +10,7 @@ import { IAdminService } from './interfaces/admin.service.interface';
 import { CacheFlushResult } from './types/cache-flush-result.type';
 
 @UseGuards(RolesGuard)
+@Roles(Role.ADMIN)
 @Controller('admin')
 export class AdminController {
     constructor(private readonly adminService: IAdminService) {}
