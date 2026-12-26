@@ -6,6 +6,7 @@ import type { CacheKey, CacheKeyPattern } from '@psg/shared/cache';
 import { BaseRedis } from './base.service';
 import { DECREMENT_SCRIPT } from './scripts/decrement.script';
 import { INCREMENT_WITH_TTL_SCRIPT } from './scripts/increment-with-ttl.script';
+import { RELEASE_LOCK_SCRIPT } from './scripts/release-lock.script';
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})?/;
 const TTL_JITTER_RATIO = 0.1;
@@ -156,6 +157,25 @@ export class RedisService extends BaseRedis {
     // never strips or recreates the key's TTL.
     async decrement(key: CacheKey<number>): Promise<void> {
         await this.redis.eval(DECREMENT_SCRIPT, { keys: [key] });
+    }
+
+    async tryAcquireLock(lockKey: string, ttlSeconds: number): Promise<string | null> {
+        const token = randomUUID();
+        const acquired = await this.redis.set(lockKey, token, {
+            NX: true,
+            EX: ttlSeconds,
+        });
+
+        return acquired === 'OK' ? token : null;
+    }
+
+    async releaseLock(lockKey: string, token: string): Promise<boolean> {
+        const released = await this.redis.eval(RELEASE_LOCK_SCRIPT, {
+            keys: [lockKey],
+            arguments: [token],
+        });
+
+        return Number(released) === 1;
     }
 
     async invalidatePattern(pattern: CacheKeyPattern): Promise<void> {

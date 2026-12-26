@@ -186,6 +186,7 @@ model Sales {
   // primary key; this pair lets a gift row pin the sale's status (D15).
   @@unique([id, status])
   @@index([userId, importBatchId])
+  @@index([status, matchId])
   @@map("sales")
 }
 

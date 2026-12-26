@@ -6,6 +6,7 @@ import { RedisService } from './redis.service';
 const evalMock = vi.fn();
 const incrMock = vi.fn();
 const expireMock = vi.fn();
+const setMock = vi.fn();
 
 vi.mock('redis', () => ({
     createClient: vi.fn().mockImplementation(() => ({
@@ -14,6 +15,7 @@ vi.mock('redis', () => ({
         eval: evalMock,
         incr: incrMock,
         expire: expireMock,
+        set: setMock,
     })),
 }));
 
@@ -71,6 +73,73 @@ describe('RedisService', () => {
                 await expect(
                     service.incrementWithTtl(RATE_LIMIT_KEY, 3600),
                 ).rejects.toThrow('connect ECONNREFUSED');
+            });
+        });
+    });
+
+    describe('tryAcquireLock', () => {
+        describe('when the key is free', () => {
+            beforeEach(() => {
+                setMock.mockResolvedValue('OK');
+            });
+
+            it('returns a token', async () => {
+                const token = await service.tryAcquireLock('lock:job', 30);
+
+                expect(typeof token).toBe('string');
+            });
+
+            it('sets the key with NX and the ttl', async () => {
+                const token = await service.tryAcquireLock('lock:job', 30);
+
+                expect(setMock).toHaveBeenCalledWith('lock:job', token, {
+                    NX: true,
+                    EX: 30,
+                });
+            });
+        });
+
+        describe('when the key is taken', () => {
+            beforeEach(() => {
+                setMock.mockResolvedValue(null);
+            });
+
+            it('returns null', async () => {
+                await expect(service.tryAcquireLock('lock:job', 30)).resolves.toBeNull();
+            });
+        });
+    });
+
+    describe('releaseLock', () => {
+        it('deletes only on a matching token, in one script', async () => {
+            evalMock.mockResolvedValue(1);
+
+            await service.releaseLock('lock:job', 'token-1');
+
+            expect(evalMock).toHaveBeenCalledTimes(1);
+            expect(evalMock.mock.calls[0]![1]).toEqual({
+                keys: ['lock:job'],
+                arguments: ['token-1'],
+            });
+        });
+
+        describe('when the token matched', () => {
+            it('returns true', async () => {
+                evalMock.mockResolvedValue(1);
+
+                await expect(service.releaseLock('lock:job', 'token-1')).resolves.toBe(
+                    true,
+                );
+            });
+        });
+
+        describe('when the lock belongs to someone else', () => {
+            it('returns false', async () => {
+                evalMock.mockResolvedValue(0);
+
+                await expect(service.releaseLock('lock:job', 'stale')).resolves.toBe(
+                    false,
+                );
             });
         });
     });
