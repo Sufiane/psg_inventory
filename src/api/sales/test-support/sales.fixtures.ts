@@ -1,4 +1,4 @@
-import type { SaleStatus } from '@prisma/client';
+import type { SaleStatus } from '../../../prisma/generated/client';
 
 import { Sale } from '../../../db/sales/type/sale.type';
 import { SeasonPass } from '../../../db/season-passes/type/season-pass.type';

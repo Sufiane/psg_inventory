@@ -1,5 +1,5 @@
 import { mockDeep } from 'vitest-mock-extended';
-import { SaleStatus } from '@prisma/client';
+import { SaleStatus } from '../../../../prisma/generated/client';
 
 import { UpdateSaleUsecaseDb } from './update-sale.usecase.db';
 import { PrismaService } from '../../../../db/prisma.service';

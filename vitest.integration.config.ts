@@ -10,7 +10,6 @@ export default defineConfig({
     resolve: {
         alias: {
             '@psg/shared': path.resolve(__dirname, 'shared/src'),
-            '.prisma/client': path.resolve(__dirname, 'node_modules/.prisma/client'),
         },
     },
     test: {

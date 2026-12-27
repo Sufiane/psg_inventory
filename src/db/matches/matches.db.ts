@@ -1,8 +1,8 @@
 import { PrismaService } from '../prisma.service';
 import { FormattedMatch } from '../../shared/types/formatted-match.type';
 import { convertStringToCompetition } from './matches.utils';
-import { Competition } from '@prisma/client';
-import { Prisma } from '@prisma/client';
+import { Competition } from '../../prisma/generated/client';
+import { Prisma } from '../../prisma/generated/client';
 import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from '../../redis/redis.service';
 import CACHE_KEYS from '../../redis/CACHE_KEYS';

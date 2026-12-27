@@ -7,10 +7,10 @@ module.exports = {
                 'Prisma may only be imported by the db layer: anything under src/db/, or any *.db.ts file wherever it lives (so a colocated *.usecase.db.ts under src/api/ stays legal). Api services and controllers go through a db token.',
             severity: 'error',
             from: {
-                pathNot: ['^src/db/', '\\.db\\.ts$', '\\.(int-)?spec\\.ts$', '/test-support/'],
+                pathNot: ['^src/db/', '^src/prisma/generated/', '\\.db\\.ts$', '\\.(int-)?spec\\.ts$', '/test-support/'],
             },
             to: {
-                path: ['^node_modules/(@prisma/client|\\.prisma/client)'],
+                path: ['^src/prisma/generated/', '^node_modules/@prisma/(client|adapter-pg)'],
                 dependencyTypesNot: ['type-only'],
             },
         },
@@ -74,7 +74,7 @@ module.exports = {
         },
     ],
     options: {
-        doNotFollow: { path: 'node_modules' },
+        doNotFollow: { path: ['node_modules', '^src/prisma/generated/'] },
         tsConfig: { fileName: 'tsconfig.json' },
         tsPreCompilationDeps: true,
         enhancedResolveOptions: {

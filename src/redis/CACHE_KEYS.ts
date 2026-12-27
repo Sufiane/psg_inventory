@@ -2,7 +2,7 @@ import type { CacheKey, CacheKeyPattern } from '@psg/shared/cache';
 import type { MatchId, SaleId, SeasonPassId, UserId } from '@psg/shared/ids';
 import type { Email } from '@psg/shared/strings';
 import type { SeasonYear } from '@psg/shared/time';
-import type { Users } from '@prisma/client';
+import type { Users } from '../prisma/generated/client';
 import type { Amortization } from '../api/accounting/types/amortization.type';
 import type { TimePeriodAccounting } from '../api/accounting/types/time-period-accounting.type';
 import type { Match } from '../db/matches/types/match.type';

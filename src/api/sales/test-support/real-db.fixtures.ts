@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Competition, SaleStatus } from '@prisma/client';
+import { Competition, SaleStatus } from '../../../prisma/generated/client';
 
 import type { SaleId, UserId } from '@psg/shared/ids';
 import { PrismaService } from '../../../db/prisma.service';

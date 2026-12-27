@@ -1,4 +1,4 @@
-import { Competition } from '@prisma/client';
+import { Competition } from '../../prisma/generated/client';
 import type { MatchId } from '@psg/shared/ids';
 import type { SeasonYear } from '@psg/shared/time';
 import { FormattedMatch } from '../../shared/types/formatted-match.type';

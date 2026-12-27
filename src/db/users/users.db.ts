@@ -6,7 +6,7 @@ import CACHE_KEYS from '../../redis/CACHE_KEYS';
 import { Injectable } from '@nestjs/common';
 import { ONE_HOUR_TTL } from '../../shared/constants';
 import { IUsersDbService, UserRecord } from './users.db.interface';
-import { Prisma, Users } from '@prisma/client';
+import { Prisma, Users } from '../../prisma/generated/client';
 
 @Injectable()
 export class UsersDb implements IUsersDbService {

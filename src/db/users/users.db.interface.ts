@@ -1,4 +1,4 @@
-import { Users } from '@prisma/client';
+import { Users } from '../../prisma/generated/client';
 import type { UserId } from '@psg/shared/ids';
 import type { Email, HashedPassword } from '@psg/shared/strings';
 

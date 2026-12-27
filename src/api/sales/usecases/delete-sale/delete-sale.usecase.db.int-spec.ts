@@ -1,4 +1,4 @@
-import { SaleStatus } from '@prisma/client';
+import { SaleStatus } from '../../../../prisma/generated/client';
 
 import { DeleteSaleUsecaseDb } from './delete-sale.usecase.db';
 import { PrismaService } from '../../../../db/prisma.service';

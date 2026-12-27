@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../../prisma/generated/client';
 import type { Override } from '@psg/shared/brand';
 import type {
     MatchId,

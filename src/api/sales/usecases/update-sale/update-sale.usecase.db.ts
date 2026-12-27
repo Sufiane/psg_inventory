@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma, SaleStatus } from '@prisma/client';
+import { Prisma, SaleStatus } from '../../../../prisma/generated/client';
 import { shake } from 'radash';
 
 import type { RecipientId, SaleId, UserId } from '@psg/shared/ids';

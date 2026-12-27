@@ -91,14 +91,13 @@ jobs:
         run: psql "postgresql://postgres:postgres@localhost:5432/postgres" -c 'CREATE DATABASE psg_shadow'
 
       - name: Schema matches the migrated database
-        run: npx prisma migrate diff --exit-code --from-url "$DATABASE_URL" --to-schema-datamodel src/prisma/schema.prisma
+        run: npx prisma migrate diff --exit-code --from-config-datasource --to-schema src/prisma/schema.prisma
 
       - name: Schema matches the migration history
         run: >-
           npx prisma migrate diff --exit-code
           --from-migrations src/prisma/migrations
-          --shadow-database-url "$SHADOW_DATABASE_URL"
-          --to-schema-datamodel src/prisma/schema.prisma
+          --to-schema src/prisma/schema.prisma
 
   e2e:
     name: E2E

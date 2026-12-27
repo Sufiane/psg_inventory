@@ -1,4 +1,4 @@
-import { SaleStatus } from '@prisma/client';
+import { SaleStatus } from '../../../../prisma/generated/client';
 
 import { UngiftSaleUsecaseDb } from './ungift-sale.usecase.db';
 import type { ListedPrice } from '@psg/shared/money';

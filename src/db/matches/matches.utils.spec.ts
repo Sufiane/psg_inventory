@@ -1,4 +1,4 @@
-import { Competition } from '@prisma/client';
+import { Competition } from '../../prisma/generated/client';
 import { convertStringToCompetition } from './matches.utils';
 
 describe('convertStringToCompetition', () => {
