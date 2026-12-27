@@ -1,5 +1,5 @@
 import { ConfigService } from '@nestjs/config';
-import type { CacheKey } from '@psg/shared/cache';
+import type { CacheKey, CacheKeyPattern } from '@psg/shared/cache';
 
 import { RedisService } from './redis.service';
 
@@ -7,6 +7,8 @@ const evalMock = vi.fn();
 const incrMock = vi.fn();
 const expireMock = vi.fn();
 const setMock = vi.fn();
+const delMock = vi.fn();
+const scanIteratorMock = vi.fn();
 
 vi.mock('redis', () => ({
     createClient: vi.fn().mockImplementation(() => ({
@@ -16,6 +18,8 @@ vi.mock('redis', () => ({
         incr: incrMock,
         expire: expireMock,
         set: setMock,
+        del: delMock,
+        scanIterator: scanIteratorMock,
     })),
 }));
 
@@ -140,6 +144,43 @@ describe('RedisService', () => {
                 await expect(service.releaseLock('lock:job', 'stale')).resolves.toBe(
                     false,
                 );
+            });
+        });
+    });
+
+    describe('invalidatePattern', () => {
+        const pattern = 'accounting:v2:user:id:u1:*' as CacheKeyPattern;
+
+        describe('when the scan yields batches of keys', () => {
+            beforeEach(() => {
+                scanIteratorMock.mockReturnValue(
+                    (async function* (): AsyncGenerator<string[]> {
+                        yield ['k1', 'k2'];
+                        yield ['k3'];
+                    })(),
+                );
+            });
+
+            it('deletes every key in one call', async () => {
+                await service.invalidatePattern(pattern);
+
+                expect(scanIteratorMock).toHaveBeenCalledWith({ MATCH: pattern });
+                expect(delMock).toHaveBeenCalledTimes(1);
+                expect(delMock).toHaveBeenCalledWith(['k1', 'k2', 'k3']);
+            });
+        });
+
+        describe('when the scan yields nothing', () => {
+            beforeEach(() => {
+                scanIteratorMock.mockReturnValue(
+                    (async function* (): AsyncGenerator<string[]> {})(),
+                );
+            });
+
+            it('does not call del', async () => {
+                await service.invalidatePattern(pattern);
+
+                expect(delMock).not.toHaveBeenCalled();
             });
         });
     });

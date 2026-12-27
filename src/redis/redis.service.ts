@@ -181,8 +181,8 @@ export class RedisService extends BaseRedis {
     async invalidatePattern(pattern: CacheKeyPattern): Promise<void> {
         const keys: string[] = [];
 
-        for await (const key of this.redis.scanIterator({ MATCH: pattern })) {
-            keys.push(key);
+        for await (const batch of this.redis.scanIterator({ MATCH: pattern })) {
+            keys.push(...batch);
         }
 
         if (keys.length > 0) {
