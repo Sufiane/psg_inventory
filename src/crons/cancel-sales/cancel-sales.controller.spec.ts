@@ -1,4 +1,5 @@
 import { ExecutionContext, Logger } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { DeepMockProxy, mockDeep } from 'vitest-mock-extended';
 
 import { RolesGuard } from '../../shared/guards/role.guard';
@@ -35,11 +36,13 @@ describe('CancelSalesController', () => {
     });
 
     describe('access guard', () => {
-        const guard = new RolesGuard();
+        const guard = new RolesGuard(new Reflector());
 
         function contextFor(role: Roles): ExecutionContext {
             return {
                 switchToHttp: () => ({ getRequest: () => ({ user: { role } }) }),
+                getHandler: () => CancelSalesController.prototype.forceCancelSales,
+                getClass: () => CancelSalesController,
             } as unknown as ExecutionContext;
         }
 
