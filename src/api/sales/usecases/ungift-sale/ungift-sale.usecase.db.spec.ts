@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import { Logger } from '@nestjs/common';
 import { DeepMockProxy, mockDeep } from 'vitest-mock-extended';
 import { Mock } from 'vitest';
-import { Prisma, SaleStatus } from '@prisma/client';
+import { Prisma, SaleStatus } from '../../../../prisma/generated/client';
 
 import { UngiftSaleUsecaseDb } from './ungift-sale.usecase.db';
 import { PrismaService } from '../../../../db/prisma.service';

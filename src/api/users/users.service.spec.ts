@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { DeepMockProxy, mockDeep } from 'vitest-mock-extended';
-import { Users } from '@prisma/client';
+import { Users } from '../../prisma/generated/client';
 
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';

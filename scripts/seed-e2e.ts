@@ -1,9 +1,12 @@
 /* eslint-disable no-console -- CLI script, console output is the UI */
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../src/prisma/generated/client';
+import { createPrismaAdapter } from '../src/db/create-prisma-adapter';
 import bcrypt from 'bcrypt';
 import { seasonStartYearFromDate } from '../src/shared/utils/season.utils';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+    adapter: createPrismaAdapter(process.env['DATABASE_URL'] ?? ''),
+});
 
 const SALT_ROUNDS = 10;
 const KICKOFF_HOUR_UTC = 19;

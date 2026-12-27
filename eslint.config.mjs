@@ -4,6 +4,7 @@ import tseslint from 'typescript-eslint';
 import sonarjs from 'eslint-plugin-sonarjs';
 
 export default [
+    { ignores: ['src/prisma/generated/**'] },
     {
         files: ['**/*.{js,mjs,cjs,ts}'],
     },

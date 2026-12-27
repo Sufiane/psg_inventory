@@ -1,4 +1,4 @@
-import { SaleStatus } from '@prisma/client';
+import { SaleStatus } from '../../prisma/generated/client';
 import type { UserId } from '@psg/shared/ids';
 import { AccountingAggregate } from './types/get-accounting.type';
 import { MatchRealizedProfit } from './types/match-realized-profit.type';

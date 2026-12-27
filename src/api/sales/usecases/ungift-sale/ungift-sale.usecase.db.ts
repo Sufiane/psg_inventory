@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma, SaleStatus } from '@prisma/client';
+import { Prisma, SaleStatus } from '../../../../prisma/generated/client';
 
 import type { SaleId, UserId } from '@psg/shared/ids';
 import type { ListedPrice, Profit } from '@psg/shared/money';

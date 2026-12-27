@@ -1,5 +1,5 @@
 import { formatMatch } from './format-match.formatter';
-import { Competition } from '@prisma/client';
+import { Competition } from '../../../prisma/generated/client';
 import { Match } from '../../../db/matches/types/match.type';
 
 describe('formatMatch', () => {

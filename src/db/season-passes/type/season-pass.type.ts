@@ -1,4 +1,4 @@
-import { SeasonPasses } from '@prisma/client';
+import { SeasonPasses } from '../../../prisma/generated/client';
 import type { Override } from '@psg/shared/brand';
 import type { SeasonPassId, UserId } from '@psg/shared/ids';
 import type { SeasonPassPrice } from '@psg/shared/money';

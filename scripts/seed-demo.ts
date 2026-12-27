@@ -1,5 +1,6 @@
 /* eslint-disable no-console -- CLI script, console output is the UI */
-import { Competition, PrismaClient, SaleStatus } from '@prisma/client';
+import { Competition, PrismaClient, SaleStatus } from '../src/prisma/generated/client';
+import { createPrismaAdapter } from '../src/db/create-prisma-adapter';
 import bcrypt from 'bcrypt';
 import {
     getSeasonWindow,
@@ -7,7 +8,9 @@ import {
 } from '../src/shared/utils/season.utils';
 import type { SeasonYear } from '@psg/shared/time';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+    adapter: createPrismaAdapter(process.env['DATABASE_URL'] ?? ''),
+});
 
 const PSG_COMMISSION = 0.12;
 const profitOf = (listed: number): number =>

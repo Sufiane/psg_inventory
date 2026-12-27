@@ -1,4 +1,4 @@
-import { Matches, Sales } from '@prisma/client';
+import { Matches, Sales } from '../../../prisma/generated/client';
 import type { Override } from '@psg/shared/brand';
 import type { MatchId, OpponentId, SaleId, UserId } from '@psg/shared/ids';
 import type { Invest, ListedPrice, Profit } from '@psg/shared/money';

@@ -1,4 +1,4 @@
-import { Competition } from '@prisma/client';
+import { Competition } from '../../prisma/generated/client';
 import { MatchesService } from './matches.service';
 import { Test } from '@nestjs/testing';
 import { MatchesDb } from '../../db/matches/matches.db';

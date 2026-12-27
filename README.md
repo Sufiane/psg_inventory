@@ -143,6 +143,11 @@ previous release keeps serving. Migrations must stay backward-compatible with th
 release: if the app fails to start after a successful migration, the old release runs against the
 new schema.
 
+Prisma 7 reads its connection from [`prisma.config.ts`](prisma.config.ts) (`DATABASE_URL`, optional
+`SHADOW_DATABASE_URL`) and the client is generated into the gitignored `src/prisma/generated/` by
+`npm install` (`postinstall`) and `npm run build`. Re-run `npx prisma generate` after editing
+`schema.prisma`.
+
 On a database not yet managed by `prisma migrate` (no `_prisma_migrations` table, or recorded
 history that differs from `src/prisma/migrations`), the first run fails with P3005. Baseline first
 with `prisma migrate resolve --applied <name>`.

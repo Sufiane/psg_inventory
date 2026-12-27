@@ -1,4 +1,4 @@
-import { Competition } from '@prisma/client';
+import { Competition } from '../../prisma/generated/client';
 
 export function convertStringToCompetition(competition: string): Competition | null {
     switch (competition) {
