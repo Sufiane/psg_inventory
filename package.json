@@ -84,7 +84,7 @@
     "@types/passport-jwt": "4.0.2",
     "@types/passport-local": "1.0.38",
     "@vitest/coverage-v8": "5.1.2",
-    "dependency-cruiser": "17.4.3",
+    "dependency-cruiser": "18.9.1",
     "eslint": "9.39.5",
     "eslint-plugin-sonarjs": "4.2.3",
     "globals": "15.13.0",
